@@ -72,7 +72,8 @@ The Composite Action runs the same CLI and exposes `completed`, `total`,
 `percentage`, and a JSON `report` as step outputs. See
 [examples/check-progress.yml](examples/check-progress.yml) for a workflow.
 Its `files` and `excludes` inputs accept one path or glob per line; it does not
-read from standard input.
+read from standard input. The example uses `@main` until a versioned release is
+published; for production workflows, pin the Action to a release tag.
 
 ## Contributing
 
