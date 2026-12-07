@@ -1,6 +1,5 @@
 # md-check-progress
-
-A small command-line tool that reports progress from Markdown task lists.
+A small command-line tool to check progress in Markdown file checklists.
 
 ## Usage
 
