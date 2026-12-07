@@ -1,0 +1,58 @@
+name: Markdown checklist progress
+description: Report progress from GFM task lists in a workflow.
+
+inputs:
+  files:
+    description: Markdown paths or glob patterns, one per line.
+    required: true
+  recursive:
+    description: Recursively scan directories in files.
+    required: false
+    default: "false"
+  excludes:
+    description: Paths or glob patterns to exclude, one per line.
+    required: false
+  format:
+    description: Log output format (text or json).
+    required: false
+    default: text
+  fail-under:
+    description: Fail when total progress is below this percentage (0-100).
+    required: false
+
+outputs:
+  completed:
+    description: Number of completed tasks across all files.
+    value: ${{ steps.progress.outputs.completed }}
+  total:
+    description: Number of tasks across all files.
+    value: ${{ steps.progress.outputs.total }}
+  percentage:
+    description: Rounded total completion percentage.
+    value: ${{ steps.progress.outputs.percentage }}
+  report:
+    description: Compact JSON report for all files.
+    value: ${{ steps.progress.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install md-check-progress
+      run: python -m pip install "$ACTION_PATH"
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+    - name: Check Markdown progress
+      id: progress
+      run: python -m md_check_progress.action
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_RECURSIVE: ${{ inputs.recursive }}
+        INPUT_EXCLUDES: ${{ inputs.excludes }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}

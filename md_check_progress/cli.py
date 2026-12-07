@@ -2,15 +2,13 @@
 
 import argparse
 import json
-import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Sequence, Union
 
-TASK_PATTERN = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\](?:\s|$)")
-FENCE_PATTERN = re.compile(r"^\s*(`{3,}|~{3,})")
-BLOCKQUOTE_PATTERN = re.compile(r"^\s{0,3}>\s?")
+from md_check_progress.files import InputError, expand_inputs
+from md_check_progress.parser import count_tasks
 
 
 @dataclass(frozen=True)
@@ -22,42 +20,6 @@ class Progress:
     @property
     def percentage(self) -> int:
         return int(self.completed / self.total * 100 + 0.5) if self.total else 0
-
-
-def _strip_blockquote_prefix(line: str) -> str:
-    while match := BLOCKQUOTE_PATTERN.match(line):
-        line = line[match.end() :]
-    return line
-
-
-def count_tasks(markdown: str) -> tuple[int, int]:
-    """Return completed and total task counts, ignoring fenced code examples."""
-    completed = 0
-    total = 0
-    fence: Optional[str] = None
-
-    for raw_line in markdown.splitlines():
-        line = _strip_blockquote_prefix(raw_line)
-
-        if fence:
-            closing_fence = re.match(
-                rf"^\s*{re.escape(fence[0])}{{{len(fence)},}}\s*$", line
-            )
-            if closing_fence:
-                fence = None
-            continue
-
-        opening_fence = FENCE_PATTERN.match(line)
-        if opening_fence:
-            fence = opening_fence.group(1)
-            continue
-
-        match = TASK_PATTERN.match(line)
-        if match:
-            total += 1
-            completed += match.group(1).lower() == "x"
-
-    return completed, total
 
 
 def _percentage(value: str) -> int:
@@ -80,14 +42,24 @@ def _as_dict(progress: Progress) -> dict[str, Union[int, str]]:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(
-        description="Report progress from Markdown task lists."
-    )
+    parser = argparse.ArgumentParser(description="Report progress from Markdown task lists.")
     parser.add_argument(
         "files",
         nargs="+",
         metavar="FILE",
-        help="Markdown file(s) to inspect; use '-' to read from standard input",
+        help="Markdown file(s), glob(s), or directory(s); use '-' for standard input",
+    )
+    parser.add_argument(
+        "--recursive",
+        action="store_true",
+        help="scan Markdown files in input directories recursively",
+    )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="GLOB",
+        help="exclude paths matching GLOB (may be repeated)",
     )
     parser.add_argument(
         "--format",
@@ -106,14 +78,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.files.count("-") > 1:
         parser.error("standard input ('-') can only be used once")
 
+    try:
+        files = expand_inputs(args.files, args.recursive, args.exclude)
+    except InputError as error:
+        print(f"md-check-progress: {error}", file=sys.stderr)
+        return 1
+
     results: list[Progress] = []
     errors: list[tuple[str, Exception]] = []
-    for name in args.files:
+    for name in files:
         try:
-            if name == "-":
-                content = sys.stdin.read()
-            else:
-                content = Path(name).read_text(encoding="utf-8")
+            content = sys.stdin.read() if name == "-" else Path(name).read_text(encoding="utf-8")
         except (OSError, UnicodeError) as error:
             errors.append((name, error))
             continue
@@ -148,8 +123,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
         if len(results) > 1:
             print(
-                f"Total: {overall.completed}/{overall.total} tasks complete "
-                f"({overall.percentage}%)"
+                f"Total: {overall.completed}/{overall.total} tasks complete ({overall.percentage}%)"
             )
 
     if args.fail_under is not None and overall.percentage < args.fail_under:

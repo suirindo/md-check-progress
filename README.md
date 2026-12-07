@@ -2,14 +2,13 @@
 
 [![Tests](https://github.com/whgusgma/md-check-progress/actions/workflows/tests.yml/badge.svg)](https://github.com/whgusgma/md-check-progress/actions/workflows/tests.yml)
 
-A small, dependency-free CLI for checking progress in Markdown task lists.
+A small CLI for checking progress in GitHub Flavored Markdown (GFM) task lists.
 
-Markdown 체크리스트의 진행률을 확인하는 가벼운 커맨드라인 도구입니다. 외부
-패키지 없이 Python 표준 라이브러리만 사용합니다.
+GitHub Flavored Markdown (GFM) 체크리스트의 진행률을 확인하는 CLI입니다.
 
 ## Install
 
-Python 3.9 or later is required.
+Python 3.10 or later is required.
 
 ```console
 python -m pip install .
@@ -35,6 +34,16 @@ docs/plan.md: 3/3 tasks complete (100%)
 Total: 5/8 tasks complete (63%)
 ```
 
+Directories require `--recursive`; recursive scans include `.md` and
+`.markdown` files and skip common generated directories such as `.git`,
+`.venv`, `build`, `dist`, and `node_modules`.
+Quote globs to let the tool expand them, and repeat `--exclude` to omit paths:
+
+```console
+md-check-progress --recursive docs --exclude 'docs/archive/**'
+md-check-progress 'docs/**/*.md'
+```
+
 Read from standard input with `-`:
 
 ```console
@@ -54,10 +63,20 @@ when the combined progress is lower. Read errors are reported to standard error
 and also return `1`. A file with no tasks reports `0/0` and `0%`.
 
 The parser recognizes unordered and ordered task-list items, nested lists, and
-task lists inside blockquotes. It ignores fenced code examples using backticks
-or tildes.
+task lists inside blockquotes. The GFM parser ignores code and raw HTML blocks
+instead of counting checkbox-looking examples as tasks.
+
+## GitHub Action
+
+The Composite Action runs the same CLI and exposes `completed`, `total`,
+`percentage`, and a JSON `report` as step outputs. See
+[examples/check-progress.yml](examples/check-progress.yml) for a workflow.
+Its `files` and `excludes` inputs accept one path or glob per line; it does not
+read from standard input.
 
 ## Contributing
 
 Bug reports, documentation fixes, and focused feature ideas are welcome. Please
 read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request.
+See the [roadmap](ROADMAP.md), [community standards](CODE_OF_CONDUCT.md), and
+[security policy](SECURITY.md) for more information.

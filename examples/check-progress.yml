@@ -1,0 +1,24 @@
+name: Markdown checklist progress
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  progress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check documentation progress
+        id: progress
+        uses: whgusgma/md-check-progress@v0.2.0
+        with:
+          files: |
+            README.md
+          format: text
+      - name: Show task totals
+        run: |
+          echo "Completed: ${{ steps.progress.outputs.completed }}"
+          echo "Total: ${{ steps.progress.outputs.total }}"
+          echo "Progress: ${{ steps.progress.outputs.percentage }}%"
