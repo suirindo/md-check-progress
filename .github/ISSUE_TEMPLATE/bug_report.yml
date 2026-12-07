@@ -1,0 +1,32 @@
+name: Bug report
+description: Report incorrect behavior or a problem using the CLI.
+title: "[Bug]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Include a small Markdown example if the issue is about parsing.
+      placeholder: Describe the unexpected behavior and paste a minimal example.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Python and md-check-progress versions
+      placeholder: "Python 3.12, md-check-progress 0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Command and environment
+      description: Include the command you ran and relevant operating-system details.
+    validations:
+      required: false
