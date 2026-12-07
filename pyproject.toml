@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "md-check-progress"
+version = "0.1.0"
+description = "Report progress from Markdown task lists"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "whgusgma" }]
+
+[project.scripts]
+md-check-progress = "md_check_progress.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["md_check_progress*"]
